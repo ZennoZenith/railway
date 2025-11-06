@@ -61,13 +61,12 @@ mod tests {
 
     // use super::*;
     use crate::{_dev_utils, model::state::StateBmc};
-    use serial_test::serial;
+    use sqlx::{Pool, Postgres};
 
-    #[serial]
-    #[tokio::test]
-    async fn test_get_all() -> Result<()> {
+    #[sqlx::test]
+    async fn test_get_all(pool: Pool<Postgres>) -> Result<()> {
         // -- Setup & Fixtures
-        let mm = _dev_utils::init_test().await;
+        let mm = _dev_utils::init_test_db(pool).await?;
 
         let _ = StateBmc::get_all(&mm).await?;
 

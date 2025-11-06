@@ -34,6 +34,9 @@ pub use self::error::{Error, Result};
 use crate::model::store::dbx::Dbx;
 use crate::model::store::new_db_pool;
 
+#[cfg(test)]
+use sqlx::{Pool, Postgres};
+
 // endregion: --- Modules
 
 // region:    --- ModelManager
@@ -48,6 +51,12 @@ impl ModelManager {
         let db_pool = new_db_pool().await.map_err(|ex| {
             Error::CantCreateModelManagerProvider(ex.to_string())
         })?;
+        let dbx = Dbx::new(db_pool, false);
+        Ok(ModelManager { dbx })
+    }
+
+    #[cfg(test)]
+    pub async fn new_with_pool(db_pool: Pool<Postgres>) -> Result<Self> {
         let dbx = Dbx::new(db_pool, false);
         Ok(ModelManager { dbx })
     }

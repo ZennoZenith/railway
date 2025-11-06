@@ -316,16 +316,17 @@ mod tests {
 
     use super::*;
     use crate::_dev_utils;
-    use serial_test::serial;
+    // use serial_test::serial;
+    use sqlx::{Pool, Postgres};
 
-    #[serial]
-    #[tokio::test]
-    async fn test_create_ok() -> Result<()> {
+    // #[serial]
+    #[sqlx::test(migrations = false)]
+    async fn test_create_ok(pool: Pool<Postgres>) -> Result<()> {
         // -- Setup & Fixtures
-        let mm = _dev_utils::init_test().await;
+        let mm = _dev_utils::init_test_db(pool).await?;
         let ctx = Ctx::root_ctx();
         let fx_name = "test_create_ok-user-01";
-        let fx_email = "test_create_ok-user-user01@example.com";
+        let fx_email = "test_create_ok-user-user01@railwayapi.com";
         let fx_pwd_clear = "test_create_ok pwd 01";
 
         // -- Exec
@@ -351,12 +352,13 @@ mod tests {
         Ok(())
     }
 
-    #[serial]
-    #[tokio::test]
-    async fn test_first_ok_demo1() -> Result<()> {
+    // #[serial]
+    #[sqlx::test(migrations = false)]
+    async fn test_first_ok_demo1(pool: Pool<Postgres>) -> Result<()> {
         // -- Setup & Fixtures
-        let mm = _dev_utils::init_test().await;
+        let mm = _dev_utils::init_test_db(pool).await?;
         let ctx = Ctx::root_ctx();
+
         let fx_user_id = "demo1";
 
         // -- Exec

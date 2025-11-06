@@ -1,30 +1,15 @@
-use crate::ctx::Ctx;
 use crate::model::ModelManager;
-use crate::model::user::UserBmc;
-use sqlx::postgres::PgPoolOptions;
+use sqlx::migrate::Migrator;
 use sqlx::{Pool, Postgres};
-use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 use tracing::info;
 
-type Db = Pool<Postgres>;
+const MIGRATION_DIR: &str = "db/migrations";
+const DEV_INITIAL_SEED_USER: &str = "db/fixtures/dev-seed-user.sql";
 
-// NOTE: Hardcode to prevent deployed system db update.
-const PG_DEV_POSTGRES_URL: &str =
-    "postgres://postgres:welcome@localhost/postgres";
-
-// NOTE: Must be same as env:SERVICE_DB_URL defined in .cargo/config.toml
-const PG_DEV_APP_URL: &str =
-    "postgres://example_user:dev_only_pwd@localhost/example_db";
-
-// sql files
-const SQL_RECREATE_DB_FILE_NAME: &str = "00-recreate-db.sql";
-const SQL_DIR: &str = "sql/dev_initial";
-
-const DEMO_PWD: &str = "welcome";
-
-pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>> {
+pub async fn init_test_db(
+    pool: Pool<Postgres>,
+) -> Result<ModelManager, Box<dyn std::error::Error>> {
     info!("{:<12} - init_dev_db()", "FOR-DEV-ONLY");
 
     // -- Get the sql_dir
@@ -39,49 +24,21 @@ pub async fn init_dev_db() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         current_dir.clone()
     };
-    let sql_dir = base_dir.join(SQL_DIR);
+    let migration_dir = base_dir.join(MIGRATION_DIR);
+    let dev_inital_seed_user = base_dir.join(DEV_INITIAL_SEED_USER);
 
-    // -- Create the app_db/app_user with the postgres user.
-    {
-        let sql_recreate_db_file = sql_dir.join(SQL_RECREATE_DB_FILE_NAME);
-        let root_db = new_db_pool(PG_DEV_POSTGRES_URL).await?;
-        pexec(&root_db, &sql_recreate_db_file).await?;
-    }
-
-    // -- Get sql files.
-    let mut paths: Vec<PathBuf> = fs::read_dir(sql_dir)?
-        .filter_map(|entry| entry.ok().map(|e| e.path()))
-        .collect();
-    paths.sort();
-
-    // -- SQL Execute each file.
-    let app_db = new_db_pool(PG_DEV_APP_URL).await?;
-
-    for path in paths {
-        let path_str = path.to_string_lossy();
-
-        if path_str.ends_with(".sql")
-            && !path_str.ends_with(SQL_RECREATE_DB_FILE_NAME)
-        {
-            pexec(&app_db, &path).await?;
-        }
-    }
+    Migrator::new(migration_dir).await?.run(&pool).await?;
+    pexec(&pool, &dev_inital_seed_user).await?;
 
     // -- Init model layer.
-    let mm = ModelManager::new().await?;
-    let ctx = Ctx::root_ctx();
-
-    // -- Set demo1 pwd
-    let demo1_user = UserBmc::first_by_user_id(&ctx, &mm, "demo1")
-        .await?
-        .unwrap();
-    UserBmc::update_pwd(&ctx, &mm, &demo1_user.user_id, DEMO_PWD).await?;
-    info!("{:<12} - init_dev_db - set demo1 pwd", "FOR-DEV-ONLY");
-
-    Ok(())
+    Ok(ModelManager::new_with_pool(pool).await?)
 }
 
-async fn pexec(db: &Db, file: &Path) -> Result<(), sqlx::Error> {
+pub async fn pexec(
+    db: &Pool<Postgres>,
+    file: &Path,
+) -> Result<(), sqlx::Error> {
+    use std::fs;
     info!("{:<12} - pexec: {file:?}", "FOR-DEV-ONLY");
 
     // -- Read the file.
@@ -99,12 +56,4 @@ async fn pexec(db: &Db, file: &Path) -> Result<(), sqlx::Error> {
     }
 
     Ok(())
-}
-
-async fn new_db_pool(db_con_url: &str) -> Result<Db, sqlx::Error> {
-    PgPoolOptions::new()
-        .max_connections(1)
-        .acquire_timeout(Duration::from_millis(500))
-        .connect(db_con_url)
-        .await
 }

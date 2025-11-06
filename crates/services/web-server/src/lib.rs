@@ -21,17 +21,17 @@ use tower_cookies::CookieManagerLayer;
 pub use self::error::{Error, Result};
 
 pub async fn routes() -> Result<Router> {
-    let mm = ModelManager::new().await?;
+    let model_manager = ModelManager::new().await?;
 
     let router = Router::new()
-        .nest("/api", routes_api::routes(mm.clone()))
-        .merge(routes_web::routes(mm.clone()))
+        .nest("/api", routes_api::routes(model_manager.clone()))
+        .merge(routes_web::routes(model_manager.clone()))
         .layer(
             ServiceBuilder::new()
                 .layer(middleware::from_fn(mw_req_stamp_resolver))
                 .layer(CookieManagerLayer::new())
                 .layer(middleware::from_fn_with_state(
-                    mm.clone(),
+                    model_manager.clone(),
                     mw_ctx_resolver,
                 ))
                 .layer(middleware::map_response(mw_reponse_map)), //

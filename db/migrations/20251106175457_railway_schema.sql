@@ -145,4 +145,3 @@ create index train_schedule_stations_fk
 on schedule (station_serial_id);
 create index train_schedule_train_id_fk 
 on schedule (train_serial_id);
-

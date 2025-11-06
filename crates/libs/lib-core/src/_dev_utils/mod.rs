@@ -5,53 +5,19 @@ mod dev_db;
 use crate::ctx::Ctx;
 use crate::model::user::UserForCreate;
 use crate::model::{self, ModelManager};
+use sqlx::{Pool, Postgres};
 // use tokio::sync::OnceCell;
 use tracing::info;
 
+pub use dev_db::{init_test_db, pexec};
+
 // endregion: --- Modules
 
-// /// Initialize environment for local development.
-// /// (for early development, will be called from main()).
-// pub async fn init_dev() {
-//     static INIT: OnceCell<()> = OnceCell::const_new();
-
-//     INIT.get_or_init(|| async {
-//         info!("{:<12} - init_dev_all()", "FOR-DEV-ONLY");
-
-//         dev_db::init_dev_db().await.unwrap();
-//     })
-//     .await;
-// }
-
-// /// Initialize test environment.
-// pub async fn init_test() -> ModelManager {
-//     static INIT: OnceCell<ModelManager> = OnceCell::const_new();
-
-//     let mm = INIT
-//         .get_or_init(|| async {
-//             println!("Initializeing db");
-//             init_dev().await;
-//             // NOTE: Rare occasion where unwrap is kind of ok.
-//             ModelManager::new().await.unwrap()
-//         })
-//         .await;
-
-//     mm.clone()
-// }
-
-/// Initialize environment for local development.
-/// (for early development, will be called from main()).
-pub async fn init_dev() {
-    info!("{:<12} - init_dev_all()", "FOR-DEV-ONLY");
-    dev_db::init_dev_db().await.unwrap();
-}
-
 /// Initialize test environment.
-pub async fn init_test() -> ModelManager {
-    println!("Initializeing db");
-    init_dev().await;
-    // NOTE: Rare occasion where unwrap is kind of ok.
-    ModelManager::new().await.unwrap()
+pub async fn init_test(pool: Pool<Postgres>) -> ModelManager {
+    println!("Initializing db");
+    info!("{:<12} - init_dev_all()", "FOR-DEV-ONLY");
+    dev_db::init_test_db(pool).await.unwrap()
 }
 
 // region:    --- User seed/clean

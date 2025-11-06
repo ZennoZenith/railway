@@ -3,7 +3,7 @@ set dotenv-load
 alias r := run-server
 
 default:
-    @just --list
+    @just --choose
 
 [working-directory: 'frontend']
 _fmt-frontend:
@@ -25,7 +25,7 @@ build:
     cargo build
 
 dev-db:
-    docker run --rm --name pg -p 5432:5432 -e POSTGRES_PASSWORD=welcome postgres:18
+    DOCKER=true LOG=true ./scripts/init_db.sh
 
 test:
     # Unit Test (watch)
@@ -91,3 +91,8 @@ run-gen-key:
 run-gen-pass:
     cargo run -p gen-pass
 
+sqlx-migrate-add desc:
+    sqlx migrate add --source ./db/migrations/ {{desc}}
+
+sqlx-migrate-run:
+    sqlx migrate run --source ./db/migrations/

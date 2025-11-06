@@ -31,6 +31,3 @@ tokio = { workspace = true }
 # -- Tracing
 tracing = { workspace = true }
 uuid = { workspace = true }
-
-[dev-dependencies]
-serial_test = "3"

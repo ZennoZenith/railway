@@ -21,12 +21,6 @@ async fn main() -> web_server::Result<()> {
         .with_env_filter(EnvFilter::from_default_env())
         .init();
 
-    // TODO: Conditional compile only in debug build
-    // -- FOR DEV ONLY
-    {
-        lib_core::_dev_utils::init_dev().await;
-    }
-
     let (tx, _) = broadcast::channel(16);
 
     let tx = Arc::new(tx);

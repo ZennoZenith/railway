@@ -22,7 +22,7 @@
     "port": 5432,
     "username": "postgres",
     "password": "welcome",
-    "database": "example_db",
+    "database": "railway_db",
     "connTimeoutSecs": 2
   }
 }

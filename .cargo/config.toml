@@ -18,7 +18,7 @@ RUST_LOG = "web_server=debug,lib_core=debug,lib_web=debug,lib_auth=debug,lib_uti
 # e.g., "welcome" type of passwords.
 # i.e., Encryption not needed.
 
-SERVICE_DB_URL = "postgres://example_user:dev_only_pwd@localhost/example_db"
+SERVICE_DB_URL = "postgres://postgres:welcome@127.0.0.1:5432/railway_db"
 SERVICE_DB_MAX_CONNECTIONS = "5"
 SERVICE_DB_CONNECTION_TIMEOUT_MS = "500"
 
