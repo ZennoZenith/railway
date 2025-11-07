@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update state set name = $2 where serial_id = $1 returning serial_id, name;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b30a4ae707273af12196b5f558b42dc26c33a03ed3b575b4747cb7ed714c0456"
+}

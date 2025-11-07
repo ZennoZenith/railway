@@ -48,5 +48,5 @@ create table "password_auth" (
   foreign key(user_serial_id) 
     references users (serial_id)
     on update cascade
-    on delete cascade
+    on delete restrict
 );

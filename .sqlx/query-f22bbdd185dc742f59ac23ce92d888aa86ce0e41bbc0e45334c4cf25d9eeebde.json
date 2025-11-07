@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into state (name) values ($1) returning serial_id, name;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f22bbdd185dc742f59ac23ce92d888aa86ce0e41bbc0e45334c4cf25d9eeebde"
+}

@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update zone set\n              code = coalesce($2, code),\n              name = coalesce($3, name)\n            where serial_id = $1\n            returning serial_id, code, name;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "011473ba078fb648231dd1a0acd89253ba29128fc16a24d98e38925d5a70acd6"
+}

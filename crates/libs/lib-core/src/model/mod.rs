@@ -22,12 +22,13 @@ mod store;
 
 // pub mod schedules;
 pub mod state;
+pub mod station_type;
 // pub mod stations;
-// pub mod train_types;
+pub mod train_type;
 // pub mod trains;
 // pub mod trains_btw_stations;
-// pub mod zones;
 pub mod user;
+pub mod zone;
 
 pub use self::error::{Error, Result};
 

@@ -1,4 +1,3 @@
-- Handle fallback error according to header type
-- ON DELETE CASCADE => ON DELETE RESTRICT,
+- form date length validation: eg: train_type.code < 6
 -
 - Retry bill id uniqueness

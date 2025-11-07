@@ -96,3 +96,6 @@ sqlx-migrate-add desc:
 
 sqlx-migrate-run:
     sqlx migrate run --source ./db/migrations/
+
+sqlx-prepare:
+    cargo sqlx prepare --workspace -- --all-targets --all-features

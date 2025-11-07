@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update train_type set\n              code = coalesce($2, code),\n              name = coalesce($3, name)\n            where serial_id = $1\n            returning serial_id, code, name;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 1,
+        "name": "code",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Varchar",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "65f8aeb4dfad35450dba3230bebbca03f529a3370f325f61bcdc3f9ff3766f61"
+}
