@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select s.serial_id, s.name, s.code, stt.typ as station_type, s.number_of_platform\n             from station s\n             inner join station_type stt on stt.serial_id = s.station_type_serial_id\n             where s.code in (select unnest($1::text[]));",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "station_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "number_of_platform",
+        "type_info": "Int2"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "55839b45aa7da2dc2861f08e21440f589451f4dae3ddec5373e0f7b83812cf0c"
+}

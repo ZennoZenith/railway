@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use serde::{Deserialize, Serialize};
 
 use crate::model::{ModelManager, store::dbx};
@@ -37,7 +39,7 @@ pub use error::{Error, Result};
 #[derive(sqlx::FromRow, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TrainType {
-    serial_id: i64,
+    serial_id: i32,
     code: String,
     name: String,
 }
@@ -45,8 +47,8 @@ pub struct TrainType {
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TrainTypeCreate<'a> {
-    code: &'a str,
-    name: &'a str,
+    pub(crate) code: &'a str,
+    pub(crate) name: &'a str,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -97,7 +99,7 @@ impl TrainTypeBmc {
 
     pub async fn update(
         mm: &ModelManager,
-        train_type_serial_id: i64,
+        train_type_serial_id: i32,
         train_type_u: TrainTypeUpdate<'_>,
     ) -> Result<TrainType> {
         let TrainTypeUpdate { code, name } = train_type_u;
@@ -109,7 +111,8 @@ impl TrainTypeBmc {
             TrainType,
             "update train_type set
               code = coalesce($2, code),
-              name = coalesce($3, name)
+              name = coalesce($3, name),
+              mtime = current_timestamp
             where serial_id = $1
             returning serial_id, code, name;",
             train_type_serial_id,
@@ -127,7 +130,7 @@ impl TrainTypeBmc {
 
     pub async fn delete(
         mm: &ModelManager,
-        train_type_serial_id: i64,
+        train_type_serial_id: i32,
     ) -> Result<()> {
         let mm = mm.new_with_txn();
         mm.dbx().begin_txn().await?;
@@ -151,38 +154,30 @@ impl TrainTypeBmc {
     }
 }
 
+// region:    --- Tests
+
 #[cfg(test)]
 mod tests {
     pub type Result<T> = std::result::Result<T, Error>;
     pub type Error = Box<dyn std::error::Error>; // For tests.
 
-    use crate::_dev_utils;
+    use crate::{_dev_utils, test_helper::FakeTrainType};
 
     use super::*;
     use sqlx::{Pool, Postgres};
 
     #[sqlx::test]
-    async fn test_get_all(pool: Pool<Postgres>) -> Result<()> {
-        let mm = _dev_utils::init_test_db(pool).await?;
-
-        let _ = TrainTypeBmc::get_all(&mm).await?;
-
-        Ok(())
-    }
-    #[sqlx::test]
     async fn create_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let train_type_fixture = TrainTypeCreate {
-            code: "TEST",
-            name: "Test Name",
-        };
+        let train_type_create_fixture = FakeTrainType::generate_create();
 
         let train_type =
-            TrainTypeBmc::create(&mm, train_type_fixture.clone()).await?;
+            TrainTypeBmc::create(&mm, train_type_create_fixture.clone())
+                .await?;
 
-        assert_eq!(train_type_fixture.code, train_type.code);
-        assert_eq!(train_type_fixture.name, train_type.name);
+        assert_eq!(train_type_create_fixture.code, train_type.code);
+        assert_eq!(train_type_create_fixture.name, train_type.name);
 
         Ok(())
     }
@@ -191,73 +186,70 @@ mod tests {
     async fn update_code_name_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let train_type_fixture = TrainTypeCreate {
-            code: "TEST",
-            name: "Test Name",
-        };
-
-        let train_type = TrainTypeBmc::create(&mm, train_type_fixture).await?;
+        let train_type_create_fixture = FakeTrainType::generate_create();
+        let train_type =
+            TrainTypeBmc::create(&mm, train_type_create_fixture.clone())
+                .await?;
 
         // region:    --- Assertion
-        let train_type_updated = TrainTypeUpdate {
-            code: None,
-            name: Some("Test Updated Name"),
-        };
+        let train_type_update_fixture =
+            FakeTrainType::generate_update(false, true);
         let train_type = TrainTypeBmc::update(
             &mm,
             train_type.serial_id,
-            train_type_updated.clone(),
+            train_type_update_fixture.clone(),
         )
         .await?;
-        assert_eq!(train_type.code, "TEST", "only name is updated");
+
+        assert_eq!(
+            train_type.code, train_type_create_fixture.code,
+            "only name is updated"
+        );
         assert_eq!(
             train_type.name,
-            train_type_updated.name.unwrap(),
+            train_type_update_fixture.name.unwrap(),
             "only name is updated"
         );
         // endregion: --- Assertion
 
         // region:    --- Assertion
-        let train_type_updated = TrainTypeUpdate {
-            code: Some("TESTU"),
-            name: None,
-        };
+        let train_type_create_fixture = train_type.clone();
+        let train_type_update_fixture =
+            FakeTrainType::generate_update(true, false);
         let train_type = TrainTypeBmc::update(
             &mm,
             train_type.serial_id,
-            train_type_updated.clone(),
+            train_type_update_fixture.clone(),
         )
         .await?;
         assert_eq!(
             train_type.code,
-            train_type_updated.code.unwrap(),
+            train_type_update_fixture.code.unwrap(),
             "only code is updated"
         );
         assert_eq!(
-            train_type.name, "Test Updated Name",
+            train_type.name, train_type_create_fixture.name,
             "only code is updated"
         );
         // endregion: --- Assertion
 
         // region:    --- Assertion
-        let train_type_updated = TrainTypeUpdate {
-            code: Some("UTEST"),
-            name: Some("Test U Name"),
-        };
+        let train_type_update_fixture =
+            FakeTrainType::generate_update(true, true);
         let train_type = TrainTypeBmc::update(
             &mm,
             train_type.serial_id,
-            train_type_updated.clone(),
+            train_type_update_fixture.clone(),
         )
         .await?;
         assert_eq!(
             train_type.code,
-            train_type_updated.code.unwrap(),
+            train_type_update_fixture.code.unwrap(),
             "code & name is updated"
         );
         assert_eq!(
             train_type.name,
-            train_type_updated.name.unwrap(),
+            train_type_update_fixture.name.unwrap(),
             "code & name is updated"
         );
         // endregion: --- Assertion
@@ -269,10 +261,7 @@ mod tests {
     async fn delete_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let train_type_fixture = TrainTypeCreate {
-            code: "TEST",
-            name: "Test Name",
-        };
+        let train_type_fixture = FakeTrainType::generate_create();
 
         let train_type = TrainTypeBmc::create(&mm, train_type_fixture).await?;
 

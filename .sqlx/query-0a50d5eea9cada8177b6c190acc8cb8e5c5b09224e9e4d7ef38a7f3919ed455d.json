@@ -1,12 +1,12 @@
 {
   "db_name": "PostgreSQL",
-  "query": "update state set name = $2 where serial_id = $1 returning serial_id, name;",
+  "query": "update state set\n                name = $2,\n                mtime = current_timestamp\n            where serial_id = $1 returning serial_id, name;",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
         "name": "serial_id",
-        "type_info": "Int8"
+        "type_info": "Int4"
       },
       {
         "ordinal": 1,
@@ -16,7 +16,7 @@
     ],
     "parameters": {
       "Left": [
-        "Int8",
+        "Int4",
         "Text"
       ]
     },
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "b30a4ae707273af12196b5f558b42dc26c33a03ed3b575b4747cb7ed714c0456"
+  "hash": "0a50d5eea9cada8177b6c190acc8cb8e5c5b09224e9e4d7ef38a7f3919ed455d"
 }

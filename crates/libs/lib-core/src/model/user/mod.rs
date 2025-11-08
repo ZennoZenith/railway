@@ -105,7 +105,7 @@ impl UserBmc {
 
         let now = TimeRfc3339::now_utc().inner();
 
-        let sqlx_query = sqlx::query_as::<_, (i64,)>(
+        let sqlx_query = sqlx::query_as::<_, (i32,)>(
             "insert into users (user_id, name, email, ctime, mtime) values ($1, $2, $3,
             $4, $4 ) returning serial_id",
         )
@@ -294,11 +294,21 @@ impl UserBmc {
         user_id: &str,
     ) -> Result<()> {
         let sqlx_query = sqlx::query(
+            "delete from password_auth 
+                where user_serial_id = (
+                    select serial_id from users
+                        where user_id = $1
+                    limit 1
+                );",
+        )
+        .bind(user_id);
+        let _count = mm.dbx().execute(sqlx_query).await?;
+
+        let sqlx_query = sqlx::query(
             "delete from users 
                 where user_id = $1;",
         )
         .bind(user_id);
-
         let _count = mm.dbx().execute(sqlx_query).await?;
 
         Ok(())

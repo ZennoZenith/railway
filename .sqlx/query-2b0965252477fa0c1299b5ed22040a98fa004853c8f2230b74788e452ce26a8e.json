@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select s.serial_id, s.name, s.code, stt.typ as station_type, s.number_of_platform\n             from station s\n             inner join station_type stt on stt.serial_id = s.station_type_serial_id\n             where\n                 s.code = $1\n             limit 1;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "station_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "number_of_platform",
+        "type_info": "Int2"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2b0965252477fa0c1299b5ed22040a98fa004853c8f2230b74788e452ce26a8e"
+}

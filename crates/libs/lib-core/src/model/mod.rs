@@ -20,23 +20,21 @@ mod acs;
 mod error;
 mod store;
 
+pub(crate) mod state;
+pub(crate) mod station_type;
+pub(crate) mod train_type;
+pub(crate) mod zone;
+
 // pub mod schedules;
-pub mod state;
-pub mod station_type;
-// pub mod stations;
-pub mod train_type;
-// pub mod trains;
+pub mod station;
+pub mod train;
 // pub mod trains_btw_stations;
 pub mod user;
-pub mod zone;
 
 pub use self::error::{Error, Result};
 
 use crate::model::store::dbx::Dbx;
 use crate::model::store::new_db_pool;
-
-#[cfg(test)]
-use sqlx::{Pool, Postgres};
 
 // endregion: --- Modules
 
@@ -57,7 +55,9 @@ impl ModelManager {
     }
 
     #[cfg(test)]
-    pub async fn new_with_pool(db_pool: Pool<Postgres>) -> Result<Self> {
+    pub async fn new_with_pool(
+        db_pool: sqlx::Pool<sqlx::Postgres>,
+    ) -> Result<Self> {
         let dbx = Dbx::new(db_pool, false);
         Ok(ModelManager { dbx })
     }

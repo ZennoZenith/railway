@@ -47,5 +47,9 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "fast-rng"] }
 
+# -- Dev dependency
+fake = { version = "4", features = ["bigdecimal"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "cookies"] }
+
 [profile.dev.package.sqlx-macros]
 opt-level = 3

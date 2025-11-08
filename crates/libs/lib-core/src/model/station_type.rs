@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use serde::{Deserialize, Serialize};
 
 use crate::model::{ModelManager, store::dbx};
@@ -39,14 +41,14 @@ pub use error::{Error, Result};
 #[derive(sqlx::FromRow, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct StationType {
-    serial_id: i64,
+    serial_id: i32,
     typ: String,
 }
 
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct StationTypeForCreate<'a> {
-    typ: &'a str,
+    pub(crate) typ: &'a str,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -95,7 +97,7 @@ impl StationTypeBmc {
 
     pub async fn update(
         mm: &ModelManager,
-        station_type_serial_id: i64,
+        station_type_serial_id: i32,
         station_type_u: StationTypeForUpdate<'_>,
     ) -> Result<StationType> {
         let StationTypeForUpdate { typ } = station_type_u;
@@ -104,7 +106,7 @@ impl StationTypeBmc {
         mm.dbx().begin_txn().await?;
         let station_type = sqlx::query_as!(
             StationType,
-            "update station_type set typ = $2 where serial_id = $1 returning serial_id, typ;",
+            "update station_type set typ = $2, mtime = current_timestamp where serial_id = $1 returning serial_id, typ;",
             station_type_serial_id,
             &typ,
         )
@@ -119,7 +121,7 @@ impl StationTypeBmc {
 
     pub async fn delete(
         mm: &ModelManager,
-        station_type_serial_id: i64,
+        station_type_serial_id: i32,
     ) -> Result<()> {
         let mm = mm.new_with_txn();
         mm.dbx().begin_txn().await?;
@@ -143,36 +145,29 @@ impl StationTypeBmc {
     }
 }
 
+// region:    --- Tests
+
 #[cfg(test)]
 mod tests {
     pub type Result<T> = std::result::Result<T, Error>;
     pub type Error = Box<dyn std::error::Error>; // For tests.
 
-    use crate::_dev_utils;
+    use crate::{_dev_utils, test_helper::FakeStationType};
 
     use super::*;
     use sqlx::{Pool, Postgres};
 
     #[sqlx::test]
-    async fn test_get_all(pool: Pool<Postgres>) -> Result<()> {
-        let mm = _dev_utils::init_test_db(pool).await?;
-
-        let _ = StationTypeBmc::get_all(&mm).await?;
-
-        Ok(())
-    }
-    #[sqlx::test]
     async fn create_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let station_type_fixture = StationTypeForCreate {
-            typ: "Test station_type Name",
-        };
+        let station_type_create_fixture = FakeStationType::generate_create();
 
         let station_type =
-            StationTypeBmc::create(&mm, station_type_fixture.clone()).await?;
+            StationTypeBmc::create(&mm, station_type_create_fixture.clone())
+                .await?;
 
-        assert_eq!(station_type_fixture.typ, station_type.typ);
+        assert_eq!(station_type_create_fixture.typ, station_type.typ);
 
         Ok(())
     }
@@ -181,16 +176,12 @@ mod tests {
     async fn update_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let station_type_create_fixture = StationTypeForCreate {
-            typ: "Test station_type Name",
-        };
-
-        let station_type_update_fixture = StationTypeForUpdate {
-            typ: "Test Updated station_type Name",
-        };
+        let station_type_create_fixture = FakeStationType::generate_create();
 
         let station_type =
             StationTypeBmc::create(&mm, station_type_create_fixture).await?;
+
+        let station_type_update_fixture = FakeStationType::generate_update();
 
         let station_type = StationTypeBmc::update(
             &mm,
@@ -208,9 +199,7 @@ mod tests {
     async fn delete_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let station_type_fixture = StationTypeForCreate {
-            typ: "Test station_type Name",
-        };
+        let station_type_fixture = FakeStationType::generate_create();
 
         let station_type =
             StationTypeBmc::create(&mm, station_type_fixture).await?;

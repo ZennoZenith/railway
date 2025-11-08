@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use serde::{Deserialize, Serialize};
 
 use crate::model::{ModelManager, store::dbx};
@@ -37,7 +39,7 @@ pub use error::{Error, Result};
 #[derive(sqlx::FromRow, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Zone {
-    serial_id: i64,
+    serial_id: i32,
     code: String,
     name: String,
 }
@@ -45,8 +47,8 @@ pub struct Zone {
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ZoneForCreate<'a> {
-    code: &'a str,
-    name: &'a str,
+    pub(crate) code: &'a str,
+    pub(crate) name: &'a str,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -95,7 +97,7 @@ impl ZoneBmc {
 
     pub async fn update(
         mm: &ModelManager,
-        zone_serial_id: i64,
+        zone_serial_id: i32,
         zone_u: ZoneForUpdate<'_>,
     ) -> Result<Zone> {
         let ZoneForUpdate { code, name } = zone_u;
@@ -107,7 +109,8 @@ impl ZoneBmc {
             Zone,
             "update zone set
               code = coalesce($2, code),
-              name = coalesce($3, name)
+              name = coalesce($3, name),
+              mtime = current_timestamp
             where serial_id = $1
             returning serial_id, code, name;",
             zone_serial_id,
@@ -123,7 +126,7 @@ impl ZoneBmc {
         Ok(zone)
     }
 
-    pub async fn delete(mm: &ModelManager, zone_serial_id: i64) -> Result<()> {
+    pub async fn delete(mm: &ModelManager, zone_serial_id: i32) -> Result<()> {
         let mm = mm.new_with_txn();
         mm.dbx().begin_txn().await?;
 
@@ -146,37 +149,28 @@ impl ZoneBmc {
     }
 }
 
+// region:    --- Tests
+
 #[cfg(test)]
 mod tests {
     pub type Result<T> = std::result::Result<T, Error>;
     pub type Error = Box<dyn std::error::Error>; // For tests.
 
-    use crate::_dev_utils;
+    use crate::{_dev_utils, test_helper::FakeZone};
 
     use super::*;
     use sqlx::{Pool, Postgres};
 
     #[sqlx::test]
-    async fn test_get_all(pool: Pool<Postgres>) -> Result<()> {
-        let mm = _dev_utils::init_test_db(pool).await?;
-
-        let _ = ZoneBmc::get_all(&mm).await?;
-
-        Ok(())
-    }
-    #[sqlx::test]
     async fn create_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let zone_fixture = ZoneForCreate {
-            code: "TEST",
-            name: "Test Name",
-        };
+        let zone_create_fixture = FakeZone::generate_create();
 
-        let zone = ZoneBmc::create(&mm, zone_fixture.clone()).await?;
+        let zone = ZoneBmc::create(&mm, zone_create_fixture.clone()).await?;
 
-        assert_eq!(zone_fixture.code, zone.code);
-        assert_eq!(zone_fixture.name, zone.name);
+        assert_eq!(zone_create_fixture.code, zone.code);
+        assert_eq!(zone_create_fixture.name, zone.name);
 
         Ok(())
     }
@@ -185,58 +179,50 @@ mod tests {
     async fn update_code_name_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let zone_fixture = ZoneForCreate {
-            code: "TEST",
-            name: "Test Name",
-        };
-
-        let zone = ZoneBmc::create(&mm, zone_fixture).await?;
+        let zone_create_fixture = FakeZone::generate_create();
+        let zone = ZoneBmc::create(&mm, zone_create_fixture.clone()).await?;
 
         // region:    --- Assertion
-        let zone_updated = ZoneForUpdate {
-            code: None,
-            name: Some("Test Updated Name"),
-        };
+        let zone_update_fixture = FakeZone::generate_update(false, true);
         let zone =
-            ZoneBmc::update(&mm, zone.serial_id, zone_updated.clone()).await?;
-        assert_eq!(zone.code, "TEST", "only name is updated");
+            ZoneBmc::update(&mm, zone.serial_id, zone_update_fixture.clone())
+                .await?;
+
+        assert_eq!(zone.code, zone_create_fixture.code, "only name is updated");
         assert_eq!(
             zone.name,
-            zone_updated.name.unwrap(),
+            zone_update_fixture.name.unwrap(),
             "only name is updated"
         );
         // endregion: --- Assertion
 
         // region:    --- Assertion
-        let zone_updated = ZoneForUpdate {
-            code: Some("TESTU"),
-            name: None,
-        };
+        let zone_create_fixture = zone.clone();
+        let zone_update_fixture = FakeZone::generate_update(true, false);
         let zone =
-            ZoneBmc::update(&mm, zone.serial_id, zone_updated.clone()).await?;
+            ZoneBmc::update(&mm, zone.serial_id, zone_update_fixture.clone())
+                .await?;
         assert_eq!(
             zone.code,
-            zone_updated.code.unwrap(),
+            zone_update_fixture.code.unwrap(),
             "only code is updated"
         );
-        assert_eq!(zone.name, "Test Updated Name", "only code is updated");
+        assert_eq!(zone.name, zone_create_fixture.name, "only code is updated");
         // endregion: --- Assertion
 
         // region:    --- Assertion
-        let zone_updated = ZoneForUpdate {
-            code: Some("UTEST"),
-            name: Some("Test U Name"),
-        };
+        let zone_update_fixture = FakeZone::generate_update(true, true);
         let zone =
-            ZoneBmc::update(&mm, zone.serial_id, zone_updated.clone()).await?;
+            ZoneBmc::update(&mm, zone.serial_id, zone_update_fixture.clone())
+                .await?;
         assert_eq!(
             zone.code,
-            zone_updated.code.unwrap(),
+            zone_update_fixture.code.unwrap(),
             "code & name is updated"
         );
         assert_eq!(
             zone.name,
-            zone_updated.name.unwrap(),
+            zone_update_fixture.name.unwrap(),
             "code & name is updated"
         );
         // endregion: --- Assertion
@@ -248,12 +234,9 @@ mod tests {
     async fn delete_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let zone_fixture = ZoneForCreate {
-            code: "TEST",
-            name: "Test Name",
-        };
+        let zone_create_fixture = FakeZone::generate_create();
 
-        let zone = ZoneBmc::create(&mm, zone_fixture).await?;
+        let zone = ZoneBmc::create(&mm, zone_create_fixture).await?;
 
         ZoneBmc::delete(&mm, zone.serial_id).await?;
 

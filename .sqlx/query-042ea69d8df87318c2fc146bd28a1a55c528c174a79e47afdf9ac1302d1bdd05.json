@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select s.serial_id, s.name, s.code, stt.typ as station_type, s.number_of_platform\n             from station s\n             inner join station_type stt on stt.serial_id = s.station_type_serial_id\n                where code ilike $1 \n                    or name ilike $1\n                    order by case\n                        when code ilike $2 then 1\n                        when code ilike $3 then 2\n                        when code ilike $4 then 3\n                        when name ilike $2 then 4\n                        when name ilike $3 then 5\n                        when name ilike $4 then 6\n                        else 7\n                    end \n             limit $5;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "station_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "number_of_platform",
+        "type_info": "Int2"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "042ea69d8df87318c2fc146bd28a1a55c528c174a79e47afdf9ac1302d1bdd05"
+}

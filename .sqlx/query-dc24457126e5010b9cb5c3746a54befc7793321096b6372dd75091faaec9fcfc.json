@@ -1,17 +1,17 @@
 {
   "db_name": "PostgreSQL",
-  "query": "update train_type set\n              code = coalesce($2, code),\n              name = coalesce($3, name)\n            where serial_id = $1\n            returning serial_id, code, name;",
+  "query": "update zone set\n              code = coalesce($2, code),\n              name = coalesce($3, name),\n              mtime = current_timestamp\n            where serial_id = $1\n            returning serial_id, code, name;",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
         "name": "serial_id",
-        "type_info": "Int8"
+        "type_info": "Int4"
       },
       {
         "ordinal": 1,
         "name": "code",
-        "type_info": "Varchar"
+        "type_info": "Text"
       },
       {
         "ordinal": 2,
@@ -21,8 +21,8 @@
     ],
     "parameters": {
       "Left": [
-        "Int8",
-        "Varchar",
+        "Int4",
+        "Text",
         "Text"
       ]
     },
@@ -32,5 +32,5 @@
       false
     ]
   },
-  "hash": "65f8aeb4dfad35450dba3230bebbca03f529a3370f325f61bcdc3f9ff3766f61"
+  "hash": "dc24457126e5010b9cb5c3746a54befc7793321096b6372dd75091faaec9fcfc"
 }

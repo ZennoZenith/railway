@@ -1,3 +1,3 @@
 - form date length validation: eg: train_type.code < 6
--
+- Write test for updating station with partial data provided
 - Retry bill id uniqueness

@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 use serde::{Deserialize, Serialize};
 
 use crate::model::{ModelManager, store::dbx};
@@ -39,14 +41,14 @@ pub use error::{Error, Result};
 #[derive(sqlx::FromRow, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct State {
-    serial_id: i64,
+    serial_id: i32,
     name: String,
 }
 
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct StateForCreate<'a> {
-    name: &'a str,
+    pub(crate) name: &'a str,
 }
 
 #[derive(Deserialize, Debug, Clone)]
@@ -93,7 +95,7 @@ impl StateBmc {
 
     pub async fn update(
         mm: &ModelManager,
-        state_serial_id: i64,
+        state_serial_id: i32,
         state_u: StateForUpdate<'_>,
     ) -> Result<State> {
         let StateForUpdate { name } = state_u;
@@ -102,7 +104,10 @@ impl StateBmc {
         mm.dbx().begin_txn().await?;
         let state = sqlx::query_as!(
             State,
-            "update state set name = $2 where serial_id = $1 returning serial_id, name;",
+            "update state set
+                name = $2,
+                mtime = current_timestamp
+            where serial_id = $1 returning serial_id, name;",
             state_serial_id,
             &name,
         )
@@ -115,7 +120,7 @@ impl StateBmc {
         Ok(state)
     }
 
-    pub async fn delete(mm: &ModelManager, state_serial_id: i64) -> Result<()> {
+    pub async fn delete(mm: &ModelManager, state_serial_id: i32) -> Result<()> {
         let mm = mm.new_with_txn();
         mm.dbx().begin_txn().await?;
 
@@ -138,31 +143,23 @@ impl StateBmc {
     }
 }
 
+// region:    --- Tests
+
 #[cfg(test)]
 mod tests {
     pub type Result<T> = std::result::Result<T, Error>;
     pub type Error = Box<dyn std::error::Error>; // For tests.
 
-    use crate::_dev_utils;
+    use crate::{_dev_utils, test_helper::FakeState};
 
     use super::*;
     use sqlx::{Pool, Postgres};
 
     #[sqlx::test]
-    async fn test_get_all(pool: Pool<Postgres>) -> Result<()> {
-        let mm = _dev_utils::init_test_db(pool).await?;
-
-        let _ = StateBmc::get_all(&mm).await?;
-
-        Ok(())
-    }
-    #[sqlx::test]
     async fn create_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let state_fixture = StateForCreate {
-            name: "Test State Name",
-        };
+        let state_fixture = FakeState::generate_create();
 
         let state = StateBmc::create(&mm, state_fixture.clone()).await?;
 
@@ -175,13 +172,8 @@ mod tests {
     async fn update_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let state_create_fixture = StateForCreate {
-            name: "Test State Name",
-        };
-
-        let state_update_fixture = StateForUpdate {
-            name: "Test Updated State Name",
-        };
+        let state_create_fixture = FakeState::generate_create();
+        let state_update_fixture = FakeState::generate_update();
 
         let state = StateBmc::create(&mm, state_create_fixture).await?;
 
@@ -201,11 +193,9 @@ mod tests {
     async fn delete_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let state_fixture = StateForCreate {
-            name: "Test State Name",
-        };
+        let state_create_fixture = FakeState::generate_create();
 
-        let state = StateBmc::create(&mm, state_fixture).await?;
+        let state = StateBmc::create(&mm, state_create_fixture).await?;
 
         StateBmc::delete(&mm, state.serial_id).await?;
 

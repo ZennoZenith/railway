@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into station (\n                name, code, alternate_name, number_of_platform, hindi_name,\n                latitude, longitude, state_serial_id, zone_serial_id,\n                station_type_serial_id)\n                values ( $1, $2, $3, $4, $5, $6, $7,\n                (select serial_id from state s where s.name = $8 limit 1),\n                (select serial_id from zone z where z.code = $9 limit 1),\n                (select serial_id from station_type st where st.typ = $10 limit 1))\n            returning serial_id;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int2",
+        "Text",
+        "Numeric",
+        "Numeric",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "aa900490d3f1ec669b7b7b4b399a381cb03aff4810987e92a45f37b05b6e51a6"
+}

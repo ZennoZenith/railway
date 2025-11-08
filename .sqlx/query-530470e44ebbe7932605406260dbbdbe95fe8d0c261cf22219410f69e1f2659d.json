@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select s.serial_id, s.name, s.code, z.code as zone_code, st.name as state_name, s.alternate_name,\n                stt.typ as station_type, s.number_of_platform, s.hindi_name, s.latitude, s.longitude, s.mtime\n             from station s\n             inner join state st on st.serial_id = s.state_serial_id\n             inner join zone z on z.serial_id = s.zone_serial_id\n             inner join station_type stt on stt.serial_id = s.station_type_serial_id\n             where s.code in (select unnest($1::text[]));",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "zone_code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "state_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "alternate_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "station_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "number_of_platform",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 8,
+        "name": "hindi_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "latitude",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 10,
+        "name": "longitude",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 11,
+        "name": "mtime",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "530470e44ebbe7932605406260dbbdbe95fe8d0c261cf22219410f69e1f2659d"
+}

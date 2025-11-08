@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update station set\n                name = $2,\n                code = $3,\n                alternate_name = $4,\n                number_of_platform = $5,\n                hindi_name = $6,\n                latitude = $7,\n                longitude = $8,\n                state_serial_id = (select serial_id from state s where s.name = $9 limit 1),\n                zone_serial_id = (select serial_id from zone z where z.code = $10 limit 1),\n                station_type_serial_id = (select serial_id from station_type st where st.typ = $11 limit 1),\n                mtime = current_timestamp\n            where serial_id = $1;",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Int2",
+        "Text",
+        "Numeric",
+        "Numeric",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc880d3208532961dad77b959605a99ebc99dc9f0d53c23193c08c0edb4d7175"
+}
