@@ -45,12 +45,14 @@ pub struct StationType {
     typ: String,
 }
 
+#[deprecated]
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct StationTypeForCreate<'a> {
     pub(crate) typ: &'a str,
 }
 
+#[deprecated]
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct StationTypeForUpdate<'a> {
@@ -71,78 +73,6 @@ impl StationTypeBmc {
 
         Ok(station_types)
     }
-
-    pub async fn create(
-        mm: &ModelManager,
-        station_type_c: StationTypeForCreate<'_>,
-    ) -> Result<StationType> {
-        let StationTypeForCreate { typ } = station_type_c;
-
-        let mm = mm.new_with_txn();
-        mm.dbx().begin_txn().await?;
-
-        let station_type = sqlx::query_as!(
-            StationType,
-            "insert into station_type (typ) values ($1) returning serial_id, typ;",
-            &typ
-        )
-        .fetch_one(mm.dbx().db())
-        .await
-        .map_err(dbx::Error::from)?;
-
-        mm.dbx().commit_txn().await?;
-
-        Ok(station_type)
-    }
-
-    pub async fn update(
-        mm: &ModelManager,
-        station_type_serial_id: i32,
-        station_type_u: StationTypeForUpdate<'_>,
-    ) -> Result<StationType> {
-        let StationTypeForUpdate { typ } = station_type_u;
-
-        let mm = mm.new_with_txn();
-        mm.dbx().begin_txn().await?;
-        let station_type = sqlx::query_as!(
-            StationType,
-            "update station_type set typ = $2, mtime = current_timestamp where serial_id = $1 returning serial_id, typ;",
-            station_type_serial_id,
-            &typ,
-        )
-        .fetch_one(mm.dbx().db())
-        .await
-        .map_err(dbx::Error::from)?;
-
-        mm.dbx().commit_txn().await?;
-
-        Ok(station_type)
-    }
-
-    pub async fn delete(
-        mm: &ModelManager,
-        station_type_serial_id: i32,
-    ) -> Result<()> {
-        let mm = mm.new_with_txn();
-        mm.dbx().begin_txn().await?;
-
-        let _pg_query_result = sqlx::query_as!(
-            TrainType,
-            "delete from station_type where serial_id = $1;",
-            station_type_serial_id,
-        )
-        .execute(mm.dbx().db())
-        .await
-        .map_err(dbx::Error::from)?;
-
-        mm.dbx().commit_txn().await?;
-
-        // if pg_query_result.rows_affected() == 0 {
-        //     return Err()
-        // }
-
-        Ok(())
-    }
 }
 
 // region:    --- Tests
@@ -152,59 +82,18 @@ mod tests {
     pub type Result<T> = std::result::Result<T, Error>;
     pub type Error = Box<dyn std::error::Error>; // For tests.
 
-    use crate::{_dev_utils, test_helper::FakeStationType};
+    use crate::_dev_utils;
 
     use super::*;
     use sqlx::{Pool, Postgres};
 
     #[sqlx::test]
-    async fn create_ok(pool: Pool<Postgres>) -> Result<()> {
+    async fn get_all_ok(pool: Pool<Postgres>) -> Result<()> {
         let mm = _dev_utils::init_test_db(pool).await?;
 
-        let station_type_create_fixture = FakeStationType::generate_create();
+        let station_types = StationTypeBmc::get_all(&mm).await?;
 
-        let station_type =
-            StationTypeBmc::create(&mm, station_type_create_fixture.clone())
-                .await?;
-
-        assert_eq!(station_type_create_fixture.typ, station_type.typ);
-
-        Ok(())
-    }
-
-    #[sqlx::test]
-    async fn update_ok(pool: Pool<Postgres>) -> Result<()> {
-        let mm = _dev_utils::init_test_db(pool).await?;
-
-        let station_type_create_fixture = FakeStationType::generate_create();
-
-        let station_type =
-            StationTypeBmc::create(&mm, station_type_create_fixture).await?;
-
-        let station_type_update_fixture = FakeStationType::generate_update();
-
-        let station_type = StationTypeBmc::update(
-            &mm,
-            station_type.serial_id,
-            station_type_update_fixture.clone(),
-        )
-        .await?;
-
-        assert_eq!(station_type.typ, station_type_update_fixture.typ);
-
-        Ok(())
-    }
-
-    #[sqlx::test]
-    async fn delete_ok(pool: Pool<Postgres>) -> Result<()> {
-        let mm = _dev_utils::init_test_db(pool).await?;
-
-        let station_type_fixture = FakeStationType::generate_create();
-
-        let station_type =
-            StationTypeBmc::create(&mm, station_type_fixture).await?;
-
-        StationTypeBmc::delete(&mm, station_type.serial_id).await?;
+        // TODO: assert
 
         Ok(())
     }
