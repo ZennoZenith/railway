@@ -1,3 +1,5 @@
+use std::{fmt::Debug, str::FromStr};
+
 use bigdecimal::BigDecimal;
 use lib_utils::time::TimeRfc3339;
 use serde::{Deserialize, Serialize};
@@ -48,10 +50,12 @@ pub use error::{Error, Result};
     Deserialize,
     Serialize,
     strum_macros::Display,
-    strum_macros::IntoStaticStr,
     strum_macros::EnumString,
+    PartialEq,
+    Eq,
 )]
 #[strum(ascii_case_insensitive)]
+#[non_exhaustive]
 pub enum StationType {
     #[default]
     Unknown,
@@ -68,16 +72,110 @@ pub enum StationType {
     Point,
 }
 
-#[derive(sqlx::FromRow, Deserialize, Serialize, Debug, Clone)]
+impl<'a> From<&'a StationType> for &'static str {
+    fn from(value: &'a StationType) -> Self {
+        match value {
+            StationType::Unknown => "unknown",
+            StationType::Terminus => "terminus",
+            StationType::Junction => "junction",
+            StationType::Regular => "regular",
+            StationType::Workshop => "workshop",
+            StationType::Port => "port",
+            StationType::Shed => "shed",
+            StationType::Yard => "yard",
+            StationType::Siding => "siding",
+            StationType::Cabin => "cabin",
+            StationType::Depot => "depot",
+            StationType::Point => "point",
+        }
+    }
+}
+impl From<StationType> for &'static str {
+    fn from(value: StationType) -> Self {
+        Into::<Self>::into(&value)
+    }
+}
+
+impl From<String> for StationType {
+    fn from(value: String) -> Self {
+        Self::from_str(&value).unwrap_or_default()
+    }
+}
+
+impl<'r> sqlx::Decode<'r, sqlx::Postgres> for StationType
+where
+    // we want to delegate some of the work to string decoding so let's make sure strings
+    // are supported by the database
+    &'r str: sqlx::Decode<'r, sqlx::Postgres>,
+{
+    fn decode(
+        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
+    ) -> std::result::Result<
+        StationType,
+        Box<dyn std::error::Error + 'static + Send + Sync>,
+    > {
+        // the interface of ValueRef is largely unstable at the moment
+        // so this is not directly implementable
+
+        // however, you can delegate to a type that matches the format of the type you want
+        // to decode (such as a UTF-8 string)
+
+        let value = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
+
+        // now you can parse this into your type (assuming there is a `FromStr`)
+
+        Ok(match StationType::from_str(value) {
+            Ok(v) => v,
+            Err(_) => {
+                tracing::warn!("Invalid station type: {value}");
+                Self::default()
+            }
+        })
+    }
+}
+
+impl<'q> sqlx::Encode<'q, sqlx::Postgres> for StationType {
+    fn encode_by_ref(
+        &self,
+        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
+    ) -> std::result::Result<sqlx::encode::IsNull, sqlx::error::BoxDynError>
+    {
+        let s: &'static str = self.into();
+        <&'static str as sqlx::Encode<sqlx::Postgres>>::encode(s, buf)
+    }
+}
+
+#[cfg(test)]
+impl rand::distr::Distribution<StationType> for rand::distr::StandardUniform {
+    fn sample<R: rand::Rng + ?Sized>(&self, rng: &mut R) -> StationType {
+        match rng.random_range(0..=11) {
+            0 => StationType::Unknown,
+            1 => StationType::Terminus,
+            2 => StationType::Junction,
+            3 => StationType::Regular,
+            4 => StationType::Workshop,
+            5 => StationType::Port,
+            6 => StationType::Shed,
+            7 => StationType::Yard,
+            8 => StationType::Siding,
+            9 => StationType::Cabin,
+            10 => StationType::Depot,
+            11 => StationType::Point,
+            _ => unreachable!(),
+        }
+    }
+}
+
+#[derive(sqlx::FromRow, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Station {
-    serial_id: i32,
-    code: String,
+    pub(crate) serial_id: i32,
+    pub(crate) code: String,
     name: String,
     state_name: String,
     zone_code: String,
     alternate_name: Option<String>,
-    station_type: String,
+    station_type: StationType,
     number_of_platform: i16,
     hindi_name: Option<String>,
     latitude: Option<BigDecimal>,
@@ -85,7 +183,7 @@ pub struct Station {
     mtime: TimeRfc3339,
 }
 
-#[derive(sqlx::FromRow, Deserialize, Serialize, Debug, Clone)]
+#[derive(sqlx::FromRow, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct StationShort {
     serial_id: i32,
@@ -103,7 +201,7 @@ pub struct StationForCreate<'a> {
     pub(crate) zone_code: &'a str,
     pub(crate) state_name: &'a str,
     pub(crate) alternate_name: Option<&'a str>,
-    pub(crate) station_type: &'a str,
+    pub(crate) station_type: StationType,
     pub(crate) number_of_platform: i16,
     pub(crate) hindi_name: Option<&'a str>,
     pub(crate) latitude: Option<BigDecimal>,
@@ -118,7 +216,7 @@ pub struct StationForUpdate<'a> {
     pub(crate) zone_code: Option<&'a str>,
     pub(crate) state_name: Option<&'a str>,
     pub(crate) alternate_name: Option<DbOption<&'a str>>,
-    pub(crate) station_type: Option<&'a str>,
+    pub(crate) station_type: Option<StationType>,
     pub(crate) number_of_platform: Option<i16>,
     pub(crate) hindi_name: Option<DbOption<&'a str>>,
     pub(crate) latitude: Option<DbOption<BigDecimal>>,
@@ -144,6 +242,7 @@ impl StationBmc {
             latitude,
             longitude,
         } = zone_c;
+        let station_type: &'static str = station_type.into();
 
         let mm = mm.new_with_txn();
         mm.dbx().begin_txn().await?;
@@ -167,7 +266,7 @@ impl StationBmc {
             longitude,
             state_name,
             zone_code,
-            station_type.to_string(),
+            station_type,
         )
         .fetch_one(mm.dbx().db())
         .await
@@ -180,7 +279,7 @@ impl StationBmc {
         Ok(station)
     }
 
-    async fn get_by_serial_id(
+    pub(crate) async fn get_by_serial_id(
         mm: &ModelManager,
         serial_id: i32,
     ) -> Result<Station> {
@@ -228,9 +327,9 @@ impl StationBmc {
 
     pub async fn get_many_by_code(
         mm: &ModelManager,
-        code: Vec<String>,
+        codes: Vec<String>,
     ) -> Result<Vec<Station>> {
-        let code = code.into_iter().take(10).collect::<Vec<String>>();
+        let codes = codes.into_iter().take(10).collect::<Vec<String>>();
 
         let stations = sqlx::query_as!(
             Station,
@@ -241,7 +340,29 @@ impl StationBmc {
              inner join zone z on z.serial_id = s.zone_serial_id
              inner join station_type stt on stt.serial_id = s.station_type_serial_id
              where s.code in (select unnest($1::text[]));",
-             &code
+             &codes
+        )
+        .fetch_all(mm.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?;
+
+        Ok(stations)
+    }
+
+    pub(crate) async fn get_many_by_serial_id(
+        mm: &ModelManager,
+        serial_ids: Vec<i32>,
+    ) -> Result<Vec<Station>> {
+        let stations = sqlx::query_as!(
+            Station,
+            "select s.serial_id, s.name, s.code, z.code as zone_code, st.name as state_name, s.alternate_name,
+                stt.typ as station_type, s.number_of_platform, s.hindi_name, s.latitude, s.longitude, s.mtime
+             from station s
+             inner join state st on st.serial_id = s.state_serial_id
+             inner join zone z on z.serial_id = s.zone_serial_id
+             inner join station_type stt on stt.serial_id = s.station_type_serial_id
+             where s.serial_id in (select unnest($1::int[]));",
+             &serial_ids
         )
         .fetch_all(mm.dbx().db())
         .await
@@ -363,8 +484,7 @@ impl StationBmc {
         let name = name.unwrap_or(station.name.as_str());
         let zone_code = zone_code.unwrap_or(station.zone_code.as_str());
         let state_name = state_name.unwrap_or(station.state_name.as_str());
-        let station_type =
-            station_type.unwrap_or(station.station_type.as_str());
+        let station_type = station_type.unwrap_or(station.station_type);
         let number_of_platform =
             number_of_platform.unwrap_or(station.number_of_platform);
 
@@ -388,6 +508,8 @@ impl StationBmc {
             Some(DbOption::Null) => None,
             None => station.longitude,
         };
+
+        let station_type: &'static str = station_type.into();
 
         sqlx::query!(
             "update station set
@@ -461,7 +583,7 @@ mod tests {
 
     use crate::{
         _dev_utils,
-        model::{state::StateBmc, station_type::StationTypeBmc, zone::ZoneBmc},
+        model::{state::StateBmc, zone::ZoneBmc},
         test_helper::{FakeStation, FakeStationTestDate},
     };
 
@@ -474,14 +596,11 @@ mod tests {
         let FakeStationTestDate {
             state: state_fixture,
             zone: zone_fixture,
-            station_type: station_type_fixture,
             station: station_fixture,
         } = FakeStation::generate_create();
 
         let _state = StateBmc::create(mm, state_fixture).await?;
         let _zone = ZoneBmc::create(mm, zone_fixture).await?;
-        let _station_type =
-            StationTypeBmc::create(mm, station_type_fixture).await?;
 
         Ok((
             station_fixture.clone(),

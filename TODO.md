@@ -1,5 +1,4 @@
 - Convert {workspace = true} to .workspace = true
 - form date length validation: eg: train_type.code < 6
-- Try to use StationType and TrainType enum in code
 - Write test for updating station with partial data provided
 - Retry bill id uniqueness
