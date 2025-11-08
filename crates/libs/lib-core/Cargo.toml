@@ -26,6 +26,8 @@ serde_with = { workspace = true }
 sqlx = { workspace = true }
 time = { workspace = true }
 bigdecimal = { workspace = true }
+bit-vec.workspace = true
+
 # -- Async
 tokio = { workspace = true }
 # -- Tracing
