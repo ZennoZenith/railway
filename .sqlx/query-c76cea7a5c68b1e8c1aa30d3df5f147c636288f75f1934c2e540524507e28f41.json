@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select t.serial_id, t.number, t.name, tt.code as train_type_code, t.active\n                from train t\n             inner join train_type tt on tt.serial_id = t.train_type_serial_id\n                where t.number ilike $1 \n                    or t.name ilike $1\n                    order by case\n                        when t.number ilike $2 then 1\n                        when t.number ilike $3 then 2\n                        when t.number ilike $4 then 3\n                        when t.name ilike $2 then 4\n                        when t.name ilike $3 then 5\n                        when t.name ilike $4 then 6\n                        else 7\n                    end \n             limit $5;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "train_type_code",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "active",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c76cea7a5c68b1e8c1aa30d3df5f147c636288f75f1934c2e540524507e28f41"
+}

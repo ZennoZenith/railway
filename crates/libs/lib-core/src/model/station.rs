@@ -351,7 +351,7 @@ impl StationBmc {
 
     pub(crate) async fn get_many_by_serial_id(
         mm: &ModelManager,
-        serial_ids: Vec<i32>,
+        serial_ids: &[i32],
     ) -> Result<Vec<Station>> {
         let stations = sqlx::query_as!(
             Station,

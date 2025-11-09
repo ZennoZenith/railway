@@ -33,7 +33,7 @@ serde_with = { version = "3", features = ["time_0_3"] }
 sqlx = { version = "0.8", features = ["macros", "runtime-tokio", "postgres", "uuid", "time", "chrono", "bigdecimal", "bit-vec"] }
 chrono = "0.4"
 bigdecimal = { version = "0.4", features = ["serde"] }
-bit-vec = "0.6" ## Last know latest is bit-vec:0.8 but sqlx-0.8.6 is using bit-vec:0.6.3
+bit-vec = "=0.6.3" ## Last know latest is bit-vec:0.8 but sqlx-0.8.6 is using bit-vec:0.6.3
 strum = "0.27"
 strum_macros = "0.27"
 

@@ -1,0 +1,130 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select t.serial_id, t.number, t.name, t.full_name,\n                t.runs_on, t.classes, t.pantry, tt.code as train_type_code, t.return_number,\n                t.station_from_serial_id, t.station_to_serial_id,\n                t.departure, t.arrival, t.duration_sec,\n                t.distance_km, t.avg_speed_kmph, t.number_of_stop,\n                t.active, t.mtime\n             from train t\n             inner join train_type tt on tt.serial_id = t.train_type_serial_id\n             where\n                 t.number = $1\n             limit 1;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "full_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "runs_on",
+        "type_info": "Bit"
+      },
+      {
+        "ordinal": 5,
+        "name": "classes",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "pantry",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 7,
+        "name": "train_type_code",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 8,
+        "name": "return_number",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "station_from_serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 10,
+        "name": "station_to_serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 11,
+        "name": "departure",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 12,
+        "name": "arrival",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 13,
+        "name": "duration_sec",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 14,
+        "name": "distance_km",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 15,
+        "name": "avg_speed_kmph",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 16,
+        "name": "number_of_stop",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 17,
+        "name": "active",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 18,
+        "name": "mtime",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3b18bc1a484a721ba1104713557742c80ce52b0c5bdbd8bb21d7729931660c05"
+}

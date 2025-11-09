@@ -1,4 +1,7 @@
-use std::str::FromStr;
+use std::{
+    collections::{HashMap, HashSet},
+    str::FromStr,
+};
 
 use lib_utils::time::TimeRfc3339;
 use serde::{Deserialize, Serialize};
@@ -48,7 +51,7 @@ pub use error::{Error, Result};
 use time::Time;
 
 use crate::{
-    helpers::RunningDays,
+    helpers::{Limit, RunningDays},
     model::{
         ModelManager,
         station::{Station, StationBmc},
@@ -277,6 +280,16 @@ impl Train {
     }
 }
 
+#[derive(sqlx::FromRow, Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct TrainShort {
+    serial_id: i32,
+    number: String,
+    name: String,
+    train_type_code: TrainType,
+    active: bool,
+}
+
 #[derive(Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TrainForCreate<'a> {
@@ -370,7 +383,37 @@ impl TrainBmc {
         Ok(train)
     }
 
-    async fn get_by_serial_id(
+    async fn get_from_to_station(
+        mm: &ModelManager,
+        station_from_serial_id: i32,
+        station_to_serial_id: i32,
+    ) -> Result<(Station, Station)> {
+        let stations = StationBmc::get_many_by_serial_id(
+            mm,
+            &[station_from_serial_id, station_to_serial_id],
+        )
+        .await?;
+
+        if stations.len() != 2 {
+            return Err(Error::ReturnedStationLenNotTwo);
+        }
+
+        let station_from = stations
+            .iter()
+            .find(|v| v.serial_id == station_from_serial_id)
+            .ok_or(Error::ReturnedToFromStationNotFound)?
+            .to_owned();
+
+        let station_to = stations
+            .iter()
+            .find(|v| v.serial_id == station_to_serial_id)
+            .ok_or(Error::ReturnedToFromStationNotFound)?
+            .to_owned();
+
+        Ok((station_from, station_to))
+    }
+
+    pub(crate) async fn get_by_serial_id(
         mm: &ModelManager,
         serial_id: i32,
     ) -> Result<Train> {
@@ -382,7 +425,6 @@ impl TrainBmc {
                 t.departure, t.arrival, t.duration_sec,
                 t.distance_km, t.avg_speed_kmph, t.number_of_stop,
                 t.active, t.mtime
-                
              from train t
              inner join train_type tt on tt.serial_id = t.train_type_serial_id
              where
@@ -394,32 +436,157 @@ impl TrainBmc {
         .await
         .map_err(dbx::Error::from)?;
 
-        let stations = StationBmc::get_many_by_serial_id(
+        let (station_from, station_to) = Self::get_from_to_station(
             mm,
-            [
-                train_raw.station_from_serial_id,
-                train_raw.station_to_serial_id,
-            ]
-            .to_vec(),
+            train_raw.station_from_serial_id,
+            train_raw.station_to_serial_id,
         )
         .await?;
 
-        if stations.len() != 2 {
-            return Err(Error::ReturnedStationLenNotTwo);
-        }
+        Ok(Train::from_train_raw(train_raw, station_from, station_to))
+    }
 
-        let station_from = stations
-            .iter()
-            .find(|v| v.serial_id == train_raw.station_from_serial_id)
-            .ok_or(Error::ReturnedToFromStationNotFound)?
-            .to_owned();
+    pub async fn get_by_train_number(
+        mm: &ModelManager,
+        train_number: &str,
+    ) -> Result<Train> {
+        let train_raw = sqlx::query_as!(
+            TrainRaw,
+            "select t.serial_id, t.number, t.name, t.full_name,
+                t.runs_on, t.classes, t.pantry, tt.code as train_type_code, t.return_number,
+                t.station_from_serial_id, t.station_to_serial_id,
+                t.departure, t.arrival, t.duration_sec,
+                t.distance_km, t.avg_speed_kmph, t.number_of_stop,
+                t.active, t.mtime
+             from train t
+             inner join train_type tt on tt.serial_id = t.train_type_serial_id
+             where
+                 t.number = $1
+             limit 1;",
+             train_number
+        )
+        .fetch_one(mm.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?;
 
-        let station_to = stations
-            .iter()
-            .find(|v| v.serial_id == train_raw.station_to_serial_id)
-            .ok_or(Error::ReturnedToFromStationNotFound)?
-            .to_owned();
+        let (station_from, station_to) = Self::get_from_to_station(
+            mm,
+            train_raw.station_from_serial_id,
+            train_raw.station_to_serial_id,
+        )
+        .await?;
 
         Ok(Train::from_train_raw(train_raw, station_from, station_to))
+    }
+
+    pub async fn station_id_station_map(
+        mm: &ModelManager,
+        serial_ids: &[i32],
+    ) -> Result<HashMap<i32, Station>> {
+        Ok(StationBmc::get_many_by_serial_id(mm, serial_ids)
+            .await?
+            .into_iter()
+            .map(|v| (v.serial_id, v))
+            .collect())
+    }
+
+    pub async fn get_many_by_serial_id(
+        mm: &ModelManager,
+        serial_ids: &[i32],
+    ) -> Result<Vec<Train>> {
+        let train_raws = sqlx::query_as!(
+            TrainRaw,
+            "select t.serial_id, t.number, t.name, t.full_name,
+                t.runs_on, t.classes, t.pantry, tt.code as train_type_code, t.return_number,
+                t.station_from_serial_id, t.station_to_serial_id,
+                t.departure, t.arrival, t.duration_sec,
+                t.distance_km, t.avg_speed_kmph, t.number_of_stop,
+                t.active, t.mtime
+             from train t
+             inner join train_type tt on tt.serial_id = t.train_type_serial_id
+             where t.serial_id in (select unnest($1::int[]));",
+             serial_ids
+        )
+        .fetch_all(mm.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?;
+
+        let station_ids: Vec<i32> = train_raws
+            .iter()
+            .flat_map(|v| [v.station_from_serial_id, v.station_to_serial_id])
+            .collect::<HashSet<i32>>()
+            .into_iter()
+            .collect();
+
+        let station_id_station_map =
+            Self::station_id_station_map(mm, &station_ids).await?;
+
+        let trains = train_raws
+            .into_iter()
+            .map(|v| {
+                let station_from =
+                    station_id_station_map.get(&v.station_from_serial_id);
+                let station_to =
+                    station_id_station_map.get(&v.station_to_serial_id);
+
+                match (station_from, station_to) {
+                    (Some(a), Some(b)) => Ok((v, a, b)),
+                    _ => Err(Error::ReturnedToFromStationNotFound),
+                }
+            })
+            .collect::<Result<Vec<(TrainRaw, &Station, &Station)>>>()?
+            .into_iter()
+            .map(|(train_raw, station_from, station_to)| {
+                Train::from_train_raw(
+                    train_raw,
+                    station_from.to_owned(),
+                    station_to.to_owned(),
+                )
+            })
+            .collect();
+
+        Ok(trains)
+    }
+
+    pub async fn get_like(
+        mm: &ModelManager,
+        q: &str,
+        limit: Limit,
+    ) -> Result<Vec<TrainShort>> {
+        let query_param = [
+            format!("%{q}%"),
+            q.to_string(),
+            format!("{q}%"),
+            format!("%{q}"),
+        ];
+
+        let trains = sqlx::query_as!(
+            TrainShort,
+            "select t.serial_id, t.number, t.name, tt.code as train_type_code, t.active
+                from train t
+             inner join train_type tt on tt.serial_id = t.train_type_serial_id
+                where t.number ilike $1 
+                    or t.name ilike $1
+                    order by case
+                        when t.number ilike $2 then 1
+                        when t.number ilike $3 then 2
+                        when t.number ilike $4 then 3
+                        when t.name ilike $2 then 4
+                        when t.name ilike $3 then 5
+                        when t.name ilike $4 then 6
+                        else 7
+                    end 
+             limit $5;",
+            query_param[0],
+            query_param[1],
+            query_param[2],
+            query_param[3],
+            limit.inner() as i64
+        )
+        .fetch_all(mm.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?;
+
+        Ok(trains)
     }
 }
