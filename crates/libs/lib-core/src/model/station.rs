@@ -5,7 +5,7 @@ use lib_utils::time::TimeRfc3339;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    helpers::{DbOption, Limit},
+    helpers::{DbOption, DbOptionResolve, Limit},
     model::{ModelManager, store::dbx},
 };
 
@@ -488,26 +488,11 @@ impl StationBmc {
         let number_of_platform =
             number_of_platform.unwrap_or(station.number_of_platform);
 
-        let alternate_name = match alternate_name {
-            Some(DbOption::Value(v)) => Some(v),
-            Some(DbOption::Null) => None,
-            None => station.alternate_name.as_deref(),
-        };
-        let hindi_name = match hindi_name {
-            Some(DbOption::Value(v)) => Some(v),
-            Some(DbOption::Null) => None,
-            None => station.hindi_name.as_deref(),
-        };
-        let latitude = match latitude {
-            Some(DbOption::Value(v)) => Some(v),
-            Some(DbOption::Null) => None,
-            None => station.latitude,
-        };
-        let longitude = match longitude {
-            Some(DbOption::Value(v)) => Some(v),
-            Some(DbOption::Null) => None,
-            None => station.longitude,
-        };
+        let alternate_name =
+            alternate_name.resolve_or(station.alternate_name.as_deref());
+        let hindi_name = hindi_name.resolve_or(station.hindi_name.as_deref());
+        let latitude = latitude.resolve_or(station.latitude);
+        let longitude = longitude.resolve_or(station.longitude);
 
         let station_type: &'static str = station_type.into();
 

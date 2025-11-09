@@ -12,3 +12,17 @@ pub enum DbOption<T> {
     Value(T),
     Null,
 }
+
+pub trait DbOptionResolve<T> {
+    fn resolve_or(self, value: Option<T>) -> Option<T>;
+}
+
+impl<T> DbOptionResolve<T> for Option<DbOption<T>> {
+    fn resolve_or(self, value: Option<T>) -> Option<T> {
+        match self {
+            Some(DbOption::Value(v)) => Some(v),
+            Some(DbOption::Null) => None,
+            None => value,
+        }
+    }
+}
