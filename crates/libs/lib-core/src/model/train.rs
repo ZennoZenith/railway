@@ -51,7 +51,7 @@ pub use error::{Error, Result};
 use time::Time;
 
 use crate::{
-    helpers::{Limit, RunningDays},
+    helpers::{DbOption, DbOptionResolve, Limit, RunningDays},
     model::{
         ModelManager,
         station::{Station, StationBmc},
@@ -312,6 +312,28 @@ pub struct TrainForCreate<'a> {
     pub(crate) active: bool,
 }
 
+#[derive(Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct TrainForUpdate<'a> {
+    pub(crate) number: Option<&'a str>,
+    pub(crate) name: Option<&'a str>,
+    pub(crate) full_name: Option<DbOption<&'a str>>,
+    pub(crate) runs_on: Option<RunningDays>,
+    pub(crate) classes: Option<DbOption<&'a str>>,
+    pub(crate) pantry: Option<bool>,
+    pub(crate) train_type_code: Option<TrainType>,
+    pub(crate) return_number: Option<DbOption<&'a str>>,
+    pub(crate) station_from_code: Option<&'a str>,
+    pub(crate) station_to_code: Option<&'a str>,
+    pub(crate) departure: Option<Time>,
+    pub(crate) arrival: Option<Time>,
+    pub(crate) duration_sec: Option<i32>,
+    pub(crate) distance_km: Option<f32>,
+    pub(crate) avg_speed_kmph: Option<f32>,
+    pub(crate) number_of_stop: Option<i16>,
+    pub(crate) active: Option<bool>,
+}
+
 pub struct TrainBmc;
 
 impl TrainBmc {
@@ -479,7 +501,7 @@ impl TrainBmc {
         Ok(Train::from_train_raw(train_raw, station_from, station_to))
     }
 
-    pub async fn station_id_station_map(
+    async fn station_id_station_map(
         mm: &ModelManager,
         serial_ids: &[i32],
     ) -> Result<HashMap<i32, Station>> {
@@ -588,5 +610,131 @@ impl TrainBmc {
         .map_err(dbx::Error::from)?;
 
         Ok(trains)
+    }
+
+    pub async fn update(
+        mm: &ModelManager,
+        train_serial_id: i32,
+        train_u: TrainForUpdate<'_>,
+    ) -> Result<Train> {
+        let mm_with_txn = mm.new_with_txn();
+        mm_with_txn.dbx().begin_txn().await?;
+
+        let train =
+            Self::get_by_serial_id(&mm_with_txn, train_serial_id).await?;
+
+        let TrainForUpdate {
+            number,
+            name,
+            full_name,
+            runs_on,
+            classes,
+            pantry,
+            train_type_code,
+            return_number,
+            station_from_code,
+            station_to_code,
+            departure,
+            arrival,
+            duration_sec,
+            distance_km,
+            avg_speed_kmph,
+            number_of_stop,
+            active,
+        } = train_u;
+
+        let number = number.unwrap_or(train.number.as_str());
+        let name = name.unwrap_or(train.name.as_str());
+        let full_name = full_name.resolve_or(train.full_name.as_deref());
+        let runs_on = runs_on.unwrap_or(train.runs_on).to_bit_vec();
+        let classes = classes.resolve_or(train.classes.as_deref());
+        let pantry = pantry.unwrap_or(train.pantry);
+        let train_type_code = train_type_code.unwrap_or(train.train_type_code);
+        let return_number =
+            return_number.resolve_or(train.return_number.as_deref());
+        let station_from_code =
+            station_from_code.unwrap_or(&train.station_from.code);
+        let station_to_code = station_to_code.unwrap_or(&train.station_to.code);
+        let departure = departure.unwrap_or(train.departure);
+        let arrival = arrival.unwrap_or(train.arrival);
+        let duration_sec = duration_sec.unwrap_or(train.duration_sec);
+        let distance_km = distance_km.unwrap_or(train.distance_km);
+        let avg_speed_kmph = avg_speed_kmph.unwrap_or(train.avg_speed_kmph);
+        let number_of_stop = number_of_stop.unwrap_or(train.number_of_stop);
+        let active = active.unwrap_or(train.active);
+
+        let train_type_code: &'static str = train_type_code.into();
+
+        sqlx::query!(
+            "update train set
+                number = $2,
+                name = $3,
+                full_name = $4,
+                runs_on = $5,
+                classes = $6,
+                pantry = $7,
+                return_number = $8,
+                departure = $9,
+                arrival = $10,
+                duration_sec = $11,
+                distance_km = $12,
+                avg_speed_kmph = $13,
+                number_of_stop = $14,
+                active = $15,
+                station_from_serial_id = (select serial_id from station s1 where s1.code = $16 limit 1),
+                station_to_serial_id = (select serial_id from station s2 where s2.code = $17 limit 1),
+                train_type_serial_id = (select serial_id from train_type tt where tt.code = $18 limit 1),
+                mtime = current_timestamp
+            where serial_id = $1;",
+            train_serial_id,
+            number,
+            name,
+            full_name,
+            runs_on,
+            classes,
+            pantry,
+            return_number,
+            departure,
+            arrival,
+            duration_sec,
+            distance_km,
+            avg_speed_kmph,
+            number_of_stop,
+            active,
+            station_from_code,
+            station_to_code,
+            train_type_code,
+        )
+        .fetch_one(mm_with_txn.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?;
+
+        mm_with_txn.dbx().commit_txn().await?;
+
+        let train = Self::get_by_serial_id(mm, train_serial_id).await?;
+
+        Ok(train)
+    }
+
+    pub async fn delete(mm: &ModelManager, train_serial_id: i32) -> Result<()> {
+        let mm = mm.new_with_txn();
+        mm.dbx().begin_txn().await?;
+
+        let _pg_query_result = sqlx::query_as!(
+            TrainType,
+            "delete from train where serial_id = $1;",
+            train_serial_id,
+        )
+        .execute(mm.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?;
+
+        mm.dbx().commit_txn().await?;
+
+        // if pg_query_result.rows_affected() == 0 {
+        //     return Err()
+        // }
+
+        Ok(())
     }
 }

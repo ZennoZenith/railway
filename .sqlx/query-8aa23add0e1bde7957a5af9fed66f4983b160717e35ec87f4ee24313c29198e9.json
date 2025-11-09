@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update train set\n                number = $2,\n                name = $3,\n                full_name = $4,\n                runs_on = $5,\n                classes = $6,\n                pantry = $7,\n                return_number = $8,\n                departure = $9,\n                arrival = $10,\n                duration_sec = $11,\n                distance_km = $12,\n                avg_speed_kmph = $13,\n                number_of_stop = $14,\n                active = $15,\n                station_from_serial_id = (select serial_id from station s1 where s1.code = $16 limit 1),\n                station_to_serial_id = (select serial_id from station s2 where s2.code = $17 limit 1),\n                train_type_serial_id = (select serial_id from train_type tt where tt.code = $18 limit 1),\n                mtime = current_timestamp\n            where serial_id = $1;",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Bit",
+        "Text",
+        "Bool",
+        "Text",
+        "Time",
+        "Time",
+        "Int4",
+        "Float4",
+        "Float4",
+        "Int2",
+        "Bool",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8aa23add0e1bde7957a5af9fed66f4983b160717e35ec87f4ee24313c29198e9"
+}
