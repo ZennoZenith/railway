@@ -49,14 +49,7 @@ impl TryFrom<&str> for Limit {
     type Error = &'static str;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        match value.to_lowercase().parse::<u16>() {
-            Ok(x) if x > core_config().DB_ROW_MAX_LIMIT => {
-                Err("Limit value over MAX")
-            }
-            Ok(x) if x < 1 => Err("Limit value less than 1"),
-            Ok(x) => Ok(Self(x)),
-            Err(_) => Err("Limit is not a u16 number"),
-        }
+        value.parse()
     }
 }
 

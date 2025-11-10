@@ -1,8 +1,10 @@
 use serde::Deserialize;
 
+mod date;
 mod limit;
 mod train_runs_on;
 
+pub use date::DateString;
 pub use limit::Limit;
 pub use train_runs_on::RunningDays;
 
