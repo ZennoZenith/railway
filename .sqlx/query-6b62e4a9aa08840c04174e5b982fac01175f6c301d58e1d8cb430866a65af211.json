@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select t.serial_id, t.number, t.name, t.full_name,\n                t.runs_on, t.classes, t.pantry, tt.code as train_type_code, t.return_number,\n                t.station_from_serial_id, t.station_to_serial_id,\n                t.departure, t.arrival, t.duration_sec,\n                t.distance_km, t.avg_speed_kmph, t.number_of_stop,\n                t.active, t.mtime\n             from train t\n             inner join train_type tt on tt.serial_id = t.train_type_serial_id\n             where t.serial_id in (select unnest($1::int[]));",
+  "query": "select t.serial_id, t.number, t.name, t.full_name,\n                t.runs_on, t.classes, t.pantry, tt.code as train_type_code, t.return_number,\n                t.station_from_serial_id, t.station_to_serial_id,\n                t.departure, t.arrival, t.duration_sec,\n                t.distance_km, t.avg_speed_kmph, t.number_of_stop,\n                t.active, t.mtime\n             from train t\n             inner join train_type tt on tt.serial_id = t.train_type_serial_id\n             where t.serial_id in (select unnest($1::int[])) and t.active in ($2, $3);",
   "describe": {
     "columns": [
       {
@@ -101,7 +101,9 @@
     ],
     "parameters": {
       "Left": [
-        "Int4Array"
+        "Int4Array",
+        "Bool",
+        "Bool"
       ]
     },
     "nullable": [
@@ -126,5 +128,5 @@
       false
     ]
   },
-  "hash": "178bc9fa03560601d3dd388c6742b9e17a262b6221f0164a2a68da289b0dc74e"
+  "hash": "6b62e4a9aa08840c04174e5b982fac01175f6c301d58e1d8cb430866a65af211"
 }

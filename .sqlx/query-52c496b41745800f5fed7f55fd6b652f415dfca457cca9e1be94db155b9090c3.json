@@ -1,90 +1,96 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select s.serial_id,s.sr_no, st.serial_id as station_serial_id,\n                st.code, st.name, stt.typ as station_type, st.number_of_platform,\n                s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count,\n                s.distance_km, s.speed_kmph, s.boarding_disabled\n            from schedule s\n            inner join station st on st.serial_id = s.station_serial_id\n            inner join station_type stt on stt.serial_id = st.station_type_serial_id\n            where\n                s.train_serial_id = $1\n             ",
+  "query": "select s.train_serial_id, s.serial_id, s.sr_no, st.serial_id as station_serial_id,\n                st.code, st.name, stt.typ as station_type, st.number_of_platform,\n                s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count,\n                s.distance_km, s.speed_kmph, s.boarding_disabled\n            from schedule s\n            inner join station st on st.serial_id = s.station_serial_id\n            inner join station_type stt on stt.serial_id = st.station_type_serial_id\n            where\n             s.train_serial_id = (select serial_id from train where number ilike $1 limit 1)\n             ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
+        "name": "train_serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
         "name": "serial_id",
         "type_info": "Int8"
       },
       {
-        "ordinal": 1,
+        "ordinal": 2,
         "name": "sr_no",
         "type_info": "Numeric"
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "station_serial_id",
         "type_info": "Int4"
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "code",
         "type_info": "Text"
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "name",
         "type_info": "Text"
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "station_type",
         "type_info": "Text"
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "number_of_platform",
         "type_info": "Int2"
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "arrival",
         "type_info": "Time"
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "departure",
         "type_info": "Time"
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "halt_time_sec",
         "type_info": "Int4"
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "platform",
         "type_info": "Text"
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "day_count",
         "type_info": "Int2"
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "distance_km",
         "type_info": "Float4"
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "speed_kmph",
         "type_info": "Float4"
       },
       {
-        "ordinal": 14,
+        "ordinal": 15,
         "name": "boarding_disabled",
         "type_info": "Bool"
       }
     ],
     "parameters": {
       "Left": [
-        "Int4"
+        "Text"
       ]
     },
     "nullable": [
+      false,
       false,
       false,
       false,
@@ -102,5 +108,5 @@
       false
     ]
   },
-  "hash": "08390fb65c98d0e466553769fd9b378071ef4050c174a52eabff4375551ee778"
+  "hash": "52c496b41745800f5fed7f55fd6b652f415dfca457cca9e1be94db155b9090c3"
 }

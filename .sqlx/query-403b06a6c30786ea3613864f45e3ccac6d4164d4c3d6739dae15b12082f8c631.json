@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            select s.train_serial_id, s.serial_id,s.sr_no, st.serial_id as station_serial_id,\n                st.code, st.name, stt.typ as station_type, st.number_of_platform,\n                s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count,\n                s.distance_km, s.speed_kmph, s.boarding_disabled\n            from schedule s\n            inner join station st on st.serial_id = s.station_serial_id\n            inner join station_type stt on stt.serial_id = st.station_type_serial_id\n            where s.train_serial_id in\n                (select distinct tt1.serial_id from schedule tt1\n                    where tt1.station_serial_id = $1\n                        and tt1.sr_no % 1 = 0\n                        and tt1.train_serial_id in (select tt2.serial_id from schedule tt2\n                            where tt2.station_serial_id = $2 and tt2.sr_no % 1 = 0)\n                )\n                and s.station_serial_id in ($1, $2);\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "train_serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "serial_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "sr_no",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 3,
+        "name": "station_serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "station_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "number_of_platform",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 8,
+        "name": "arrival",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 9,
+        "name": "departure",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 10,
+        "name": "halt_time_sec",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 11,
+        "name": "platform",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "day_count",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 13,
+        "name": "distance_km",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 14,
+        "name": "speed_kmph",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 15,
+        "name": "boarding_disabled",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "403b06a6c30786ea3613864f45e3ccac6d4164d4c3d6739dae15b12082f8c631"
+}

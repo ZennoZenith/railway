@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select s.train_serial_id, s.serial_id, s.sr_no, st.serial_id as station_serial_id,\n                st.code, st.name, stt.typ as station_type, st.number_of_platform,\n                s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count,\n                s.distance_km, s.speed_kmph, s.boarding_disabled\n            from schedule s\n            inner join station st on st.serial_id = s.station_serial_id\n            inner join station_type stt on stt.serial_id = st.station_type_serial_id\n            where\n                s.serial_id = $1 \n            limit 1;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "train_serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "serial_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 2,
+        "name": "sr_no",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 3,
+        "name": "station_serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 4,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "station_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "number_of_platform",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 8,
+        "name": "arrival",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 9,
+        "name": "departure",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 10,
+        "name": "halt_time_sec",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 11,
+        "name": "platform",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "day_count",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 13,
+        "name": "distance_km",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 14,
+        "name": "speed_kmph",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 15,
+        "name": "boarding_disabled",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d579ce8cf294bfdaeac4397a3b55bbc6b07c49e865415e5fb1ad8845d8066b49"
+}

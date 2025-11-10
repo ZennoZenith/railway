@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from schedule where train_serial_id = $1;",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "48326f9dc9d0406c1746d0faa90df732ccbe90e9b52691f6a637b5a4ac0af1b0"
+}

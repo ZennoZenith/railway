@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update schedule set\n                sr_no = $2,\n                arrival = $3,\n                departure = $4,\n                halt_time_sec = $5,\n                platform = $6,\n                day_count = $7,\n                distance_km = $8,\n                speed_kmph = $9,\n                boarding_disabled = $10,\n                station_serial_id = (select serial_id from station s1 where s1.code = $11 limit 1)\n            where serial_id = $1;",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Numeric",
+        "Time",
+        "Time",
+        "Int4",
+        "Text",
+        "Int2",
+        "Float4",
+        "Float4",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f8560393480af2ab2c71449a0e959ca02079b104217bf0e7a4c9a68fae14e49b"
+}

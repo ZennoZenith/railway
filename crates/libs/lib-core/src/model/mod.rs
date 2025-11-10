@@ -28,7 +28,7 @@ pub(crate) mod zone;
 pub mod schedule;
 pub mod station;
 pub mod train;
-// pub mod trains_btw_stations;
+pub mod trains_btw_stations;
 pub mod user;
 
 pub use self::error::{Error, Result};

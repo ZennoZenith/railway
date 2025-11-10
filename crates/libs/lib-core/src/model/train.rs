@@ -227,20 +227,20 @@ struct TrainRaw {
 #[derive(Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Train {
-    serial_id: i32,
-    number: String,
-    name: String,
+    pub(crate) serial_id: i32,
+    pub(crate) number: String,
+    pub(crate) name: String,
     full_name: Option<String>,
-    runs_on: RunningDays,
+    pub(crate) runs_on: RunningDays,
     classes: Option<String>,
     pantry: bool,
-    train_type_code: TrainType,
+    pub(crate) train_type_code: TrainType,
     return_number: Option<String>,
     station_from: Station,
     station_to: Station,
     departure: Time,
     arrival: Time,
-    duration_sec: i32,
+    pub(crate) duration_sec: i32,
     distance_km: f32,
     avg_speed_kmph: f32,
     number_of_stop: i16,
@@ -529,7 +529,13 @@ impl TrainBmc {
     pub async fn get_many_by_serial_id(
         mm: &ModelManager,
         serial_ids: &[i32],
+        all_trains: bool,
     ) -> Result<Vec<Train>> {
+        let is_active = match all_trains {
+            true => (true, false),
+            false => (true, true),
+        };
+
         let train_raws = sqlx::query_as!(
             TrainRaw,
             "select t.serial_id, t.number, t.name, t.full_name,
@@ -540,8 +546,10 @@ impl TrainBmc {
                 t.active, t.mtime
              from train t
              inner join train_type tt on tt.serial_id = t.train_type_serial_id
-             where t.serial_id in (select unnest($1::int[]));",
-             serial_ids
+             where t.serial_id in (select unnest($1::int[])) and t.active in ($2, $3);",
+             serial_ids,
+             is_active.0,
+             is_active.1,
         )
         .fetch_all(mm.dbx().db())
         .await
