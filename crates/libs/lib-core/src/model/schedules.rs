@@ -50,24 +50,26 @@ mod error {
 
 #[derive(sqlx::FromRow, Debug, Clone)]
 pub struct ScheduleRaw {
-    pub(crate) sr_no: BigDecimal,
-    pub(crate) serial_id: i32,
-    pub(crate) code: String,
-    pub(crate) name: String,
-    pub(crate) station_type: String,
-    pub(crate) number_of_platform: i16,
-    pub(crate) arrival: Time,
-    pub(crate) departure: Time,
-    pub(crate) halt_time_sec: i32,
-    pub(crate) platform: Option<String>,
-    pub(crate) day_count: i16,
-    pub(crate) distance_km: f32,
-    pub(crate) speed_kmph: f32,
-    pub(crate) boarding_disabled: bool,
+    serial_id: i64,
+    sr_no: BigDecimal,
+    station_serial_id: i32,
+    code: String,
+    name: String,
+    station_type: String,
+    number_of_platform: i16,
+    arrival: Time,
+    departure: Time,
+    halt_time_sec: i32,
+    platform: Option<String>,
+    day_count: i16,
+    distance_km: f32,
+    speed_kmph: f32,
+    boarding_disabled: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Schedule {
+    pub(crate) serial_id: i64,
     pub(crate) sr_no: BigDecimal,
     pub(crate) station: StationShort,
     pub(crate) arrival: Time,
@@ -83,9 +85,10 @@ pub struct Schedule {
 impl From<ScheduleRaw> for Schedule {
     fn from(value: ScheduleRaw) -> Self {
         Schedule {
+            serial_id: value.serial_id,
             sr_no: value.sr_no,
             station: StationShort {
-                serial_id: value.serial_id,
+                serial_id: value.station_serial_id,
                 code: value.code,
                 name: value.name,
                 station_type: value.station_type,
@@ -171,14 +174,6 @@ impl ScheduleBmc {
         let mm_with_trx = mm.new_with_txn();
         mm_with_trx.dbx().begin_txn().await?;
 
-        let _ = "insert into seller (name, seller_id)
-            select * from unnest(
-                $1::text[],
-                $2::text[]
-            ) as t(name, seller_id)
-            on conflict (seller_id) do nothing
-            returning seller_id, name;";
-
         let train_serial_id = sqlx::query!(
             "select serial_id from train where number ilike $1::text limit 1;",
             train_number
@@ -245,14 +240,45 @@ impl ScheduleBmc {
     ) -> Result<Vec<Schedule>> {
         let schedule_raw = sqlx::query_as!(
             ScheduleRaw,
-            "select s.sr_no, st.serial_id, st.code, st.name, stt.typ as station_type, st.number_of_platform, s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count, s.distance_km, s.speed_kmph, s.boarding_disabled
-             from schedule s
-             inner join station st on st.serial_id = s.station_serial_id
-             inner join station_type stt on stt.serial_id = st.station_type_serial_id
-             where
-                 s.train_serial_id = $1
+            "select s.serial_id,s.sr_no, st.serial_id as station_serial_id,
+                st.code, st.name, stt.typ as station_type, st.number_of_platform,
+                s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count,
+                s.distance_km, s.speed_kmph, s.boarding_disabled
+            from schedule s
+            inner join station st on st.serial_id = s.station_serial_id
+            inner join station_type stt on stt.serial_id = st.station_type_serial_id
+            where
+                s.train_serial_id = $1
              ",
              train_serial_id
+        )
+        .fetch_all(mm.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?;
+
+        Ok(schedule_raw
+            .into_iter()
+            .map(Into::<Schedule>::into)
+            .collect())
+    }
+
+    pub async fn get_by_train_number(
+        mm: &ModelManager,
+        train_number: &str,
+    ) -> Result<Vec<Schedule>> {
+        let schedule_raw = sqlx::query_as!(
+            ScheduleRaw,
+            "select s.serial_id,s.sr_no, st.serial_id as station_serial_id,
+                st.code, st.name, stt.typ as station_type, st.number_of_platform,
+                s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count,
+                s.distance_km, s.speed_kmph, s.boarding_disabled
+            from schedule s
+            inner join station st on st.serial_id = s.station_serial_id
+            inner join station_type stt on stt.serial_id = st.station_type_serial_id
+            where
+             s.train_serial_id = (select serial_id from train where number ilike $1 limit 1)
+             ",
+             train_number
         )
         .fetch_all(mm.dbx().db())
         .await
