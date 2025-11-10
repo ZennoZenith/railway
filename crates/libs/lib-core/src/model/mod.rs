@@ -25,7 +25,7 @@ pub(crate) mod station_type;
 pub(crate) mod train_type;
 pub(crate) mod zone;
 
-pub mod schedules;
+pub mod schedule;
 pub mod station;
 pub mod train;
 // pub mod trains_btw_stations;
