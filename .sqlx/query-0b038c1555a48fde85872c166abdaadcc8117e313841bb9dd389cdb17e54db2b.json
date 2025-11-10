@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into schedule (train_serial_id, sr_no, station_serial_id,\n            arrival, departure, halt_time_sec, platform, day_count, distance_km,\n            speed_kmph, boarding_disabled)\n            select $1::int, sr_no, station_serial_id, arrival, departure,\n                halt_time_sec, platform, day_count, distance_km, speed_kmph,\n                boarding_disabled\n            from unnest(\n                $2::numeric[],\n                $3::int[],\n                $4::time[],\n                $5::time[],\n                $6::int[],\n                $7::text[],\n                $8::smallint[],\n                $9::real[],\n                $10::real[],\n                $11::boolean[]\n            ) as t(sr_no, station_serial_id, arrival, departure, halt_time_sec,\n            platform, day_count, distance_km, speed_kmph, boarding_disabled);",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "NumericArray",
+        "Int4Array",
+        "TimeArray",
+        "TimeArray",
+        "Int4Array",
+        "TextArray",
+        "Int2Array",
+        "Float4Array",
+        "Float4Array",
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0b038c1555a48fde85872c166abdaadcc8117e313841bb9dd389cdb17e54db2b"
+}

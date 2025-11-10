@@ -186,11 +186,11 @@ pub struct Station {
 #[derive(sqlx::FromRow, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct StationShort {
-    serial_id: i32,
-    code: String,
-    name: String,
-    station_type: String,
-    number_of_platform: i16,
+    pub(crate) serial_id: i32,
+    pub(crate) code: String,
+    pub(crate) name: String,
+    pub(crate) station_type: String,
+    pub(crate) number_of_platform: i16,
 }
 
 #[derive(Deserialize, Debug, Clone)]

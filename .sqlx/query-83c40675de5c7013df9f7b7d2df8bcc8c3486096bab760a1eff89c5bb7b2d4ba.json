@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select serial_id from train where number ilike $1::text limit 1;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "serial_id",
+        "type_info": "Int4"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "83c40675de5c7013df9f7b7d2df8bcc8c3486096bab760a1eff89c5bb7b2d4ba"
+}

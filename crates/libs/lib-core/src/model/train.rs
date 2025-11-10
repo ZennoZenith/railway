@@ -43,8 +43,6 @@ mod error {
             }
         }
     }
-
-    // region:    --- Error Boilerplate
 }
 
 pub use error::{Error, Result};

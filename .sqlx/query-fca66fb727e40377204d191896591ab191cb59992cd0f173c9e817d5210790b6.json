@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select s.sr_no, st.serial_id, st.code, st.name, stt.typ as station_type, st.number_of_platform, s.arrival, s.departure, s.halt_time_sec, s.platform, s.day_count, s.distance_km, s.speed_kmph, s.boarding_disabled\n             from schedule s\n             inner join station st on st.serial_id = s.station_serial_id\n             inner join station_type stt on stt.serial_id = st.station_type_serial_id\n             where\n                 s.train_serial_id = $1\n             ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sr_no",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 1,
+        "name": "serial_id",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "station_type",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "number_of_platform",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 6,
+        "name": "arrival",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 7,
+        "name": "departure",
+        "type_info": "Time"
+      },
+      {
+        "ordinal": 8,
+        "name": "halt_time_sec",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 9,
+        "name": "platform",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "day_count",
+        "type_info": "Int2"
+      },
+      {
+        "ordinal": 11,
+        "name": "distance_km",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 12,
+        "name": "speed_kmph",
+        "type_info": "Float4"
+      },
+      {
+        "ordinal": 13,
+        "name": "boarding_disabled",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fca66fb727e40377204d191896591ab191cb59992cd0f173c9e817d5210790b6"
+}

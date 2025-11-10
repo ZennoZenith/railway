@@ -121,8 +121,8 @@ create table "schedule" (
   halt_time_sec int not null default 0 check (halt_time_sec >= 0),
   platform text default null,
   day_count smallint not null check (day_count >= 0),
-  distance real not null default 0.0 check (distance >= 0),
-  speed real not null default 0.0 check (speed >= 0),
+  distance_km real not null default 0.0 check (distance_km >= 0),
+  speed_kmph real not null default 0.0 check (speed_kmph >= 0),
   boarding_disabled boolean not null default false,
   primary key (train_serial_id, sr_no, station_serial_id),
   foreign key (train_serial_id)
