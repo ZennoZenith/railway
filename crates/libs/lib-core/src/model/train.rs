@@ -403,6 +403,22 @@ impl TrainBmc {
         Ok(train)
     }
 
+    pub(crate) async fn get_serial_id_from_number(
+        mm: &ModelManager,
+        train_number: &str,
+    ) -> Result<i32> {
+        let train_serial_id = sqlx::query!(
+            "select serial_id from train where number ilike $1::text limit 1;",
+            train_number
+        )
+        .fetch_one(mm.dbx().db())
+        .await
+        .map_err(dbx::Error::from)?
+        .serial_id;
+
+        Ok(train_serial_id)
+    }
+
     async fn get_from_to_station(
         mm: &ModelManager,
         station_from_serial_id: i32,
@@ -703,7 +719,7 @@ impl TrainBmc {
             station_to_code,
             train_type_code,
         )
-        .fetch_one(mm_with_txn.dbx().db())
+        .execute(mm_with_txn.dbx().db())
         .await
         .map_err(dbx::Error::from)?;
 

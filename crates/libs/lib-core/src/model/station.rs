@@ -522,7 +522,7 @@ impl StationBmc {
             zone_code,
             station_type,
         )
-        .fetch_one(mm_with_txn.dbx().db())
+        .execute(mm_with_txn.dbx().db())
         .await
         .map_err(dbx::Error::from)?;
 
